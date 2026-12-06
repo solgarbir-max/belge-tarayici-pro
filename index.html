@@ -2577,4 +2577,35 @@ ${xrefStart}
           if (hasBlob) {
             row.querySelector('button').addEventListener('click', async () => {
               const blob = state.sessionBlobs[h.name];
-              if (navigator.share && n
+              if (navigator.share && navigator.canShare) {
+                try {
+                  const file = new File([blob], h.name, { type: blob.type });
+                  if (navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: h.name });
+                    return;
+                  }
+                } catch {}
+              }
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = h.name; a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 3000);
+            });
+          }
+          container.appendChild(row);
+        });
+      }
+
+      $('#btnClearHistory').addEventListener('click', () => {
+        state.history = [];
+        localStorage.removeItem('btp_history');
+        renderHistory();
+        showToast('Geçmiş temizlendi');
+      });
+
+      renderHistory();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
