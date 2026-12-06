@@ -1706,17 +1706,29 @@
       $('#btnApplyCrop').addEventListener('click', async () => {
         const cur = getSelectedPage();
         if (!cur || !cropSrcCanvas) return;
-        const [tl, tr, br, bl] = cropPts;
-        const outW = Math.max(200, Math.round(Math.max(Math.hypot(tr.x - tl.x, tr.y - tl.y), Math.hypot(br.x - bl.x, br.y - bl.y))));
-        const outH = Math.max(200, Math.round(Math.max(Math.hypot(bl.x - tl.x, bl.y - tl.y), Math.hypot(br.x - tr.x, br.y - tr.y))));
+        showToast('Yüksek kalitede kırpılıyor...');
+
+        // Map preview crop points onto full-resolution (up to 3200px) source
+        const fullSrc = document.createElement('canvas');
+        const savedFilter = cur.filter;
+        cur.filter = 'original';
+        renderToCanvas(cur, fullSrc, 3200);
+        cur.filter = savedFilter;
+
+        const sw = fullSrc.width, sh = fullSrc.height;
+        const scaleX = sw / cropCanvas.width;
+        const scaleY = sh / cropCanvas.height;
+        const hiPts = cropPts.map(p => ({ x: p.x * scaleX, y: p.y * scaleY }));
+
+        const [tl, tr, br, bl] = hiPts;
+        const outW = Math.max(400, Math.round(Math.max(Math.hypot(tr.x - tl.x, tr.y - tl.y), Math.hypot(br.x - bl.x, br.y - bl.y))));
+        const outH = Math.max(400, Math.round(Math.max(Math.hypot(bl.x - tl.x, bl.y - tl.y), Math.hypot(br.x - tr.x, br.y - tr.y))));
 
         const dstPts = [{ x: 0, y: 0 }, { x: outW, y: 0 }, { x: outW, y: outH }, { x: 0, y: outH }];
-        const H = solveHomography(cropPts, dstPts);
+        const H = solveHomography(hiPts, dstPts);
 
-        const srcCtx = cropSrcCanvas.getContext('2d', { willReadFrequently: true });
-        const srcData = srcCtx.getImageData(0, 0, cropSrcCanvas.width, cropSrcCanvas.height);
-        const sPx = srcData.data;
-        const sw = cropSrcCanvas.width, sh = cropSrcCanvas.height;
+        const srcCtx = fullSrc.getContext('2d', { willReadFrequently: true });
+        const sPx = srcCtx.getImageData(0, 0, sw, sh).data;
 
         const outCanvas = document.createElement('canvas');
         outCanvas.width = outW; outCanvas.height = outH;
@@ -1729,23 +1741,32 @@
             const denom = H[6] * x + H[7] * y + H[8];
             const sx = (H[0] * x + H[1] * y + H[2]) / denom;
             const sy = (H[3] * x + H[4] * y + H[5]) / denom;
-            const ix = Math.round(sx), iy = Math.round(sy);
+            const x0 = Math.floor(sx), y0 = Math.floor(sy);
             const di = (y * outW + x) * 4;
-            if (ix >= 0 && ix < sw && iy >= 0 && iy < sh) {
-              const si = (iy * sw + ix) * 4;
-              dPx[di] = sPx[si]; dPx[di + 1] = sPx[si + 1]; dPx[di + 2] = sPx[si + 2]; dPx[di + 3] = 255;
+            if (x0 >= 0 && x0 < sw - 1 && y0 >= 0 && y0 < sh - 1) {
+              const fx = sx - x0, fy = sy - y0;
+              const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy);
+              const w01 = (1 - fx) * fy, w11 = fx * fy;
+              const i00 = (y0 * sw + x0) * 4;
+              const i10 = i00 + 4;
+              const i01 = i00 + sw * 4;
+              const i11 = i01 + 4;
+              dPx[di]     = sPx[i00] * w00 + sPx[i10] * w10 + sPx[i01] * w01 + sPx[i11] * w11;
+              dPx[di + 1] = sPx[i00 + 1] * w00 + sPx[i10 + 1] * w10 + sPx[i01 + 1] * w01 + sPx[i11 + 1] * w11;
+              dPx[di + 2] = sPx[i00 + 2] * w00 + sPx[i10 + 2] * w10 + sPx[i01 + 2] * w01 + sPx[i11 + 2] * w11;
+              dPx[di + 3] = 255;
             } else {
               dPx[di] = dPx[di + 1] = dPx[di + 2] = 255; dPx[di + 3] = 255;
             }
           }
         }
         outCtx.putImageData(outImg, 0, 0);
-        cur.origImg = await loadImageFromDataUrl(outCanvas.toDataURL('image/jpeg', 0.95));
+        cur.origImg = await loadImageFromDataUrl(outCanvas.toDataURL('image/jpeg', 0.97));
         cur.rotation = 0;
         renderPageThumbnail(cur);
         renderAll();
         $('#cropModal').classList.add('hidden');
-        showToast('Belge kırpıldı ve düzeltildi');
+        showToast('Belge yüksek kalitede kırpıldı');
       });
 
       
@@ -1757,7 +1778,7 @@
         const tmp = document.createElement('canvas');
         const savedFilter = cur.filter;
         cur.filter = 'original';
-        renderToCanvas(cur, tmp, 2400);
+        renderToCanvas(cur, tmp, 3000);
         cur.filter = savedFilter;
 
         const sw = tmp.width, sh = tmp.height;
@@ -1791,8 +1812,8 @@
 
         // Exact A4 proportions (1 : 1.4142) at high resolution
         const isLandscape = cw > ch;
-        const a4W = isLandscape ? 2480 : 1754;
-        const a4H = isLandscape ? 1754 : 2480;
+        const a4W = isLandscape ? 3508 : 2480;
+        const a4H = isLandscape ? 2480 : 3508;
         const a4 = document.createElement('canvas');
         a4.width = a4W; a4.height = a4H;
         const aCtx = a4.getContext('2d');
@@ -2556,35 +2577,4 @@ ${xrefStart}
           if (hasBlob) {
             row.querySelector('button').addEventListener('click', async () => {
               const blob = state.sessionBlobs[h.name];
-              if (navigator.share && navigator.canShare) {
-                try {
-                  const file = new File([blob], h.name, { type: blob.type });
-                  if (navigator.canShare({ files: [file] })) {
-                    await navigator.share({ files: [file], title: h.name });
-                    return;
-                  }
-                } catch {}
-              }
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url; a.download = h.name; a.click();
-              setTimeout(() => URL.revokeObjectURL(url), 3000);
-            });
-          }
-          container.appendChild(row);
-        });
-      }
-
-      $('#btnClearHistory').addEventListener('click', () => {
-        state.history = [];
-        localStorage.removeItem('btp_history');
-        renderHistory();
-        showToast('Geçmiş temizlendi');
-      });
-
-      renderHistory();
-      renderAll();
-    })();
-  </script>
-</body>
-</html>
+              if (navigator.share && n
