@@ -303,7 +303,7 @@
       <div class="brand-icon">📄</div>
       <div>
         <div class="brand-title">Belge Tarayıcı Pro</div>
-        <div class="brand-sub" id="envStatus">Çevrimdışı Hazır • Aşama 2</div>
+        <div class="brand-sub" id="envStatus">Hibrit AI Hazır • Aşama 3</div>
       </div>
     </div>
     <button class="icon-btn" id="themeToggle" type="button" aria-label="Tema Değiştir">🌙</button>
@@ -342,6 +342,7 @@
           <button class="chip" data-filter="contrast" type="button">Yüksek Kontrast</button>
           <button class="chip" data-filter="gray" type="button">Gri Tonlama</button>
           <button class="chip" id="btnCropModal" type="button">✂️ Kırp</button>
+          <button class="chip" id="btnFitA4" type="button">📄 A4'e Oturt</button>
           <button class="chip" id="btnRotate" type="button">↻ 90° Döndür</button>
           <button class="chip" id="btnApplyAll" type="button">✨ Tümüne Uygula</button>
           <button class="chip" id="btnIdMerge" type="button">🪪 Kimlik Ön-Arka (A4)</button>
@@ -377,21 +378,60 @@
       </div>
     </section>
 
-    <!-- TAB 2: AKILLI OCR (AŞAMA 3) -->
+    <!-- TAB 2: AKILLI OCR & AI (AŞAMA 3) -->
     <section class="tab-panel" id="tab-ocr">
       <div class="card">
         <div class="card-title">
-          <span>🤖 Akıllı OCR (Gemini Vision)</span>
-          <span class="badge badge-soon">Aşama 3'te Aktif</span>
+          <span>🤖 Akıllı OCR & Gemini AI</span>
+          <span class="badge">Aşama 3 Aktif</span>
         </div>
-        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.55; margin-top: 0;">
-          Aşama 3 bağlantısı kurulduğunda çektiğiniz fotoğraflardaki yazılar ve tablolar
-          <b>Firebase AI Logic (Gemini Vision)</b> ile otomatik okunarak doğrudan düzenlenebilir
-          <b>Word (.docx)</b> ve <b>Excel (.xlsx)</b> dosyalarına aktarılacaktır.
-        </p>
+        <details style="margin-bottom: 10px;">
+          <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--primary);">⚙️ Gemini API Ayarları (Cihazda Saklanır)</summary>
+          <div style="margin-top: 10px;">
+            <div class="field">
+              <label for="geminiApiKey">Gemini API Anahtarı</label>
+              <input class="input" id="geminiApiKey" type="password" placeholder="AIza..." />
+            </div>
+            <div class="field">
+              <label for="geminiModel">Model</label>
+              <select class="input" id="geminiModel">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Hızlı & Dengeli)</option>
+                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Ekonomik)</option>
+              </select>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btnSaveAiKey" type="button">💾 Anahtarı Kaydet</button>
+          </div>
+        </details>
+
+        <div class="export-grid">
+          <button class="btn btn-primary" id="btnAiOcr" type="button">📝 Metin & Tablo Oku</button>
+          <button class="btn btn-accent" id="btnAiReceipt" type="button">🧾 Fiş → Excel</button>
+          <button class="btn btn-outline" id="btnAiTranslate" type="button">🌐 Özet / Çevir</button>
+          <button class="btn btn-outline" id="btnAiMedia" type="button">🎥 Video/Ses → Metin</button>
+        </div>
+        <input type="file" id="inputAiMedia" accept="audio/*,video/*,.mp4,.mp3,.m4a,.wav" class="hidden" />
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Çıkarılan Metin / Tablo</span>
+          <span class="badge" id="aiStatusBadge">Hazır</span>
+        </div>
         <div class="field">
-          <label for="ocrNotes">Şimdilik Belgeye Eklenecek Not / Metin (Word & Excel çıktısına dahil edilir)</label>
-          <textarea id="ocrNotes" placeholder="İsterseniz taradığınız belgeyle ilgili not veya başlık metnini buraya yazabilirsiniz..."></textarea>
+          <textarea id="aiResultText" style="min-height: 170px;" placeholder="Yapay zeka çıktısı burada görünecek (isterseniz düzenleyebilirsiniz)..."></textarea>
+        </div>
+        <div class="export-grid">
+          <button class="btn btn-accent" id="btnAiToDocx" type="button">📘 Word (.docx)</button>
+          <button class="btn btn-primary" id="btnAiToPdf" type="button">📕 PDF (.pdf)</button>
+          <button class="btn btn-outline" id="btnAiToXlsx" type="button">📗 Excel (.xlsx)</button>
+          <button class="btn btn-outline" id="btnAiCopy" type="button">📋 Kopyala</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field" style="margin-bottom:0;">
+          <label for="ocrNotes">Çevrimdışı Manuel Not (Tara sekmesindeki Word/Excel çıktısına eklenir)</label>
+          <textarea id="ocrNotes" placeholder="İsterseniz manuel notunuzu buraya yazabilirsiniz..."></textarea>
         </div>
       </div>
     </section>
@@ -404,10 +444,10 @@
           <span class="badge">Çevrimdışı Aktif</span>
         </div>
         <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-top: 0;">
-          Cihazdaki <b>.xlsx, .csv, .docx, .pdf, .txt</b> veya <b>.jpg/.png</b> dosyalarını
+          Cihazdaki <b>.xlsx, .csv, .docx, .pptx, .pdf, .txt</b> veya <b>.jpg/.png</b> dosyalarını
           internetsiz olarak açıp okuyun ve başka formata dönüştürün.
         </p>
-        <input type="file" id="inputConvertFile" accept=".xlsx,.csv,.docx,.pdf,.txt,.jpg,.jpeg,.png" class="hidden" />
+        <input type="file" id="inputConvertFile" accept=".xlsx,.csv,.docx,.pptx,.pdf,.txt,.jpg,.jpeg,.png" class="hidden" />
         <div class="btn-row">
           <button class="btn btn-primary" id="btnOpenAnyFile" type="button">📂 Dosya Aç</button>
           <button class="btn btn-outline" id="btnQuickImgImport" type="button">🖼️ Görseli Tara'ya Al</button>
@@ -443,7 +483,7 @@
         <div class="card-title"><span>⚙️ Uygulama Bilgisi</span></div>
         <div style="font-size: 13px; color: var(--text-muted); line-height: 1.7;">
           <div><b>Paket Kimliği:</b> <code>com.belgepro.tarayici</code></div>
-          <div><b>Sürüm:</b> 2.0.0 (Aşama 2 — Tarama + Okuyucu & Dönüştürücü)</div>
+          <div><b>Sürüm:</b> 3.0.0 (Aşama 3 — Tarama + Okuyucu + Gemini AI)</div>
           <div><b>Çalışma Ortamı:</b> <span id="platformInfo">Web Tarayıcı</span></div>
         </div>
       </div>
@@ -554,7 +594,7 @@
 
       // --- Platform Status ---
       if (isCapacitor()) {
-        $('#envStatus').textContent = 'Android APK • Çevrimdışı Hazır';
+        $('#envStatus').textContent = 'Android APK • Aşama 3 Hibrit';
         $('#platformInfo').textContent = 'Android (Capacitor 6 Native)';
       }
 
@@ -629,20 +669,49 @@
               const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
               d[i] = d[i + 1] = d[i + 2] = g;
             }
-          } else if (page.filter === 'contrast') {
-            const factor = 1.45;
-            for (let i = 0; i < d.length; i += 4) {
-              d[i] = Math.min(255, Math.max(0, factor * (d[i] - 128) + 138));
-              d[i + 1] = Math.min(255, Math.max(0, factor * (d[i + 1] - 128) + 138));
-              d[i + 2] = Math.min(255, Math.max(0, factor * (d[i + 2] - 128) + 138));
+          } else if (page.filter === 'contrast' || page.filter === 'bw') {
+            // 1. White-paper normalization & smooth shadow removal (anti-aliased text)
+            let sumLum = 0;
+            const step = 16;
+            let cnt = 0;
+            for (let i = 0; i < d.length; i += 4 * step) {
+              sumLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              cnt++;
             }
-          } else if (page.filter === 'bw') {
-            // Document scan look: high-contrast luminance thresholding
-            for (let i = 0; i < d.length; i += 4) {
-              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-              const boosted = Math.min(255, Math.max(0, 2.2 * (lum - 132) + 128));
-              const v = boosted > 135 ? 255 : (boosted < 85 ? 18 : boosted);
-              d[i] = d[i + 1] = d[i + 2] = v;
+            const avgLum = sumLum / Math.max(1, cnt);
+            const whitePt = Math.min(245, Math.max(150, avgLum + 28));
+            const blackPt = Math.max(15, avgLum - 95);
+            const span = Math.max(40, whitePt - blackPt);
+
+            if (page.filter === 'bw') {
+              for (let i = 0; i < d.length; i += 4) {
+                const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                let norm = ((lum - blackPt) / span) * 255;
+                norm = norm > 210 ? 255 : (norm < 35 ? 12 : norm);
+                d[i] = d[i + 1] = d[i + 2] = Math.min(255, Math.max(0, norm));
+              }
+            } else {
+              for (let i = 0; i < d.length; i += 4) {
+                for (let c = 0; c < 3; c++) {
+                  const v = ((d[i + c] - blackPt * 0.7) / (whitePt - blackPt * 0.7)) * 255;
+                  d[i + c] = Math.min(255, Math.max(0, v));
+                }
+              }
+            }
+
+            // 2. Crisp 3x3 Unsharp-style text sharpening pass
+            const copy = new Uint8ClampedArray(d);
+            const rowStride = w * 4;
+            for (let y = 1; y < h - 1; y++) {
+              for (let x = 1; x < w - 1; x++) {
+                const idx = y * rowStride + x * 4;
+                for (let c = 0; c < 3; c++) {
+                  const sharp = 5 * copy[idx + c]
+                    - copy[idx - 4 + c] - copy[idx + 4 + c]
+                    - copy[idx - rowStride + c] - copy[idx + rowStride + c];
+                  d[idx + c] = Math.min(255, Math.max(0, (copy[idx + c] * 0.45 + sharp * 0.55)));
+                }
+              }
             }
           }
           ctx.putImageData(imgData, 0, 0);
@@ -750,8 +819,9 @@
         if (isCapacitor() && Camera) {
           try {
             const photo = await Camera.getPhoto({
-              quality: 95,
+              quality: 100,
               allowEditing: false,
+              correctOrientation: true,
               resultType: 'dataUrl',
               source: 'CAMERA'
             });
@@ -839,7 +909,7 @@
         return btoa(bin);
       }
 
-      function renderPageJpeg(page, maxDim = 2400, quality = 0.93) {
+      function renderPageJpeg(page, maxDim = 3000, quality = 0.96) {
         const c = document.createElement('canvas');
         renderToCanvas(page, c, maxDim);
         const dataUrl = c.toDataURL('image/jpeg', quality);
@@ -1012,7 +1082,7 @@
           }
         }
 
-        const firstJpg = renderPageJpeg(pages[0], 2400, 0.93);
+        const firstJpg = renderPageJpeg(pages[0], 3000, 0.96);
         const docLandscape = firstJpg.width > firstJpg.height;
         const pgW = docLandscape ? 16838 : 11906;
         const pgH = docLandscape ? 11906 : 16838;
@@ -1021,7 +1091,7 @@
         const maxEmuH = (pgH - marTwip * 2 - 600) * 635;
 
         pages.forEach((page, i) => {
-          const jpg = i === 0 ? firstJpg : renderPageJpeg(page, 2400, 0.93);
+          const jpg = i === 0 ? firstJpg : renderPageJpeg(page, 3000, 0.96);
           const rId = `rId${i + 1}`;
           const mediaName = `media/page_${i + 1}.jpg`;
           entries.push({ name: `word/${mediaName}`, data: jpg.bytes });
@@ -1390,7 +1460,7 @@
         if (!cur) return showToast('Önce bir sayfa seçin');
         const idx = state.pages.indexOf(cur) + 1;
         const name = `${sanitizeName($('#docTitle').value)}_S${idx}.jpg`;
-        const jpg = renderPageJpeg(cur, 1800, 0.9);
+        const jpg = renderPageJpeg(cur, 3000, 0.96);
         await saveAndShareFile(name, jpg.bytes, 'image/jpeg');
       });
 
@@ -1676,6 +1746,72 @@
         renderAll();
         $('#cropModal').classList.add('hidden');
         showToast('Belge kırpıldı ve düzeltildi');
+      });
+
+      
+      // --- 1b. Otomatik A4 Kağıda Oturtma ---
+      $('#btnFitA4').addEventListener('click', async () => {
+        const cur = getSelectedPage();
+        if (!cur) return showToast('Önce bir sayfa seçin');
+
+        const tmp = document.createElement('canvas');
+        const savedFilter = cur.filter;
+        cur.filter = 'original';
+        renderToCanvas(cur, tmp, 2400);
+        cur.filter = savedFilter;
+
+        const sw = tmp.width, sh = tmp.height;
+        const sCtx = tmp.getContext('2d', { willReadFrequently: true });
+        const px = sCtx.getImageData(0, 0, sw, sh).data;
+
+        // Detect bright paper bounding box (ignore dark/wood outer margins if present)
+        let minX = sw, minY = sh, maxX = 0, maxY = 0, brightCount = 0;
+        const step = 4;
+        for (let y = 0; y < sh; y += step) {
+          for (let x = 0; x < sw; x += step) {
+            const i = (y * sw + x) * 4;
+            const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+            if (lum > 148) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+              brightCount++;
+            }
+          }
+        }
+
+        let sx = 0, sy = 0, cw = sw, ch = sh;
+        if (brightCount > 100 && (maxX - minX) > sw * 0.35 && (maxY - minY) > sh * 0.35) {
+          sx = Math.max(0, minX - 8);
+          sy = Math.max(0, minY - 8);
+          cw = Math.min(sw - sx, (maxX - minX) + 16);
+          ch = Math.min(sh - sy, (maxY - minY) + 16);
+        }
+
+        // Exact A4 proportions (1 : 1.4142) at high resolution
+        const isLandscape = cw > ch;
+        const a4W = isLandscape ? 2480 : 1754;
+        const a4H = isLandscape ? 1754 : 2480;
+        const a4 = document.createElement('canvas');
+        a4.width = a4W; a4.height = a4H;
+        const aCtx = a4.getContext('2d');
+        aCtx.fillStyle = '#ffffff';
+        aCtx.fillRect(0, 0, a4W, a4H);
+
+        const pad = 24;
+        const ratio = Math.min((a4W - pad * 2) / cw, (a4H - pad * 2) / ch);
+        const dw = Math.round(cw * ratio);
+        const dh = Math.round(ch * ratio);
+        const dx = Math.round((a4W - dw) / 2);
+        const dy = Math.round((a4H - dh) / 2);
+
+        aCtx.drawImage(tmp, sx, sy, cw, ch, dx, dy, dw, dh);
+        cur.origImg = await loadImageFromDataUrl(a4.toDataURL('image/jpeg', 0.96));
+        cur.rotation = 0;
+        renderPageThumbnail(cur);
+        renderAll();
+        showToast('Belge A4 kağıda oturtuldu');
       });
 
       // --- 2. Pure JS Offline ZIP Reader (STORE + DEFLATE) ---
@@ -1985,46 +2121,9 @@ ${xrefStart}
         const file = e.target.files[0];
         e.target.value = '';
         if (!file) return;
-        const ext = (file.name.split('.').pop() || '').toLowerCase();
-        const base = sanitizeName(file.name.replace(/\.[^.]+$/, ''));
-        convState = { baseName: base, type: ext, sheets: [], activeSheet: 0, text: '', jpegs: [] };
-        $('#convFileName').textContent = file.name;
-        $('#convFileType').textContent = ext.toUpperCase();
-        $('#xlsxSheetTabs').classList.add('hidden');
-        $('#xlsxSheetTabs').innerHTML = '';
-        $('#convPreviewArea').innerHTML = '';
-        $('#convActionsGrid').innerHTML = '';
-
         try {
-          if (['jpg', 'jpeg', 'png'].includes(ext)) {
-            await addImageDataUrl(await readFileAsDataUrl(file));
-            switchTab('tab-scan');
-            return;
-          }
           const buf = await file.arrayBuffer();
-          const u8 = new Uint8Array(buf);
-
-          if (ext === 'xlsx') {
-            convState.sheets = await parseXlsx(u8);
-            renderXlsxViewer();
-          } else if (ext === 'csv') {
-            convState.sheets = parseCsv(new TextDecoder('utf-8').decode(u8));
-            renderXlsxViewer();
-          } else if (ext === 'docx') {
-            const parsed = await parseDocx(u8);
-            convState.text = parsed.text;
-            convState.jpegs = parsed.mediaImages;
-            renderDocxViewer(parsed);
-          } else if (ext === 'txt') {
-            convState.text = new TextDecoder('utf-8').decode(u8);
-            renderTextViewer(convState.text);
-          } else if (ext === 'pdf') {
-            const pdfData = extractPdfJpegsAndText(u8);
-            convState.text = pdfData.text;
-            convState.jpegs = pdfData.jpegs.map(b => `data:image/jpeg;base64,${uint8ToBase64(b)}`);
-            renderPdfViewer(pdfData);
-          }
-          $('#convertViewerCard').classList.remove('hidden');
+          await openBytesInConverter(file.name, new Uint8Array(buf));
         } catch (err) {
           showToast('Dosya okunamadı: ' + err.message);
         }
@@ -2163,6 +2262,277 @@ ${xrefStart}
           acts.append(b1, b2, b3);
         }
       }
+
+      
+      // --- 6. PowerPoint (.pptx) Offline Reader ---
+      async function parsePptx(u8) {
+        const files = await readZipEntries(u8);
+        const dec = new TextDecoder('utf-8');
+        const parser = new DOMParser();
+        const slideKeys = Object.keys(files)
+          .filter(k => /^ppt\/slides\/slide\d+\.xml$/i.test(k))
+          .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+
+        const slides = [];
+        for (const sk of slideKeys) {
+          const doc = parser.parseFromString(dec.decode(files[sk]), 'application/xml');
+          const texts = Array.from(doc.querySelectorAll('t')).map(t => t.textContent).filter(x => x.trim());
+          const sNum = sk.match(/\d+/)[0];
+          const relKey = `ppt/slides/_rels/slide${sNum}.xml.rels`;
+          const imgs = [];
+          if (files[relKey]) {
+            const relDoc = parser.parseFromString(dec.decode(files[relKey]), 'application/xml');
+            relDoc.querySelectorAll('Relationship').forEach(rel => {
+              const target = rel.getAttribute('Target') || '';
+              if (/media\/.*\.(jpe?g|png)$/i.test(target)) {
+                const norm = 'ppt/' + target.replace(/^\.\.\//, '');
+                if (files[norm]) {
+                  const mime = norm.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+                  imgs.push(`data:${mime};base64,${uint8ToBase64(files[norm])}`);
+                }
+              }
+            });
+          }
+          slides.push({ num: Number(sNum), text: texts.join('\n'), imgs });
+        }
+        return slides;
+      }
+
+      function renderPptxViewer(slides) {
+        const area = $('#convPreviewArea');
+        area.innerHTML = `<div style="font-size:13px; color:var(--text-muted); margin-top:6px;">Sunumda <b>${slides.length}</b> slayt bulundu.</div>`;
+        const list = document.createElement('div');
+        list.style.marginTop = '8px';
+        slides.forEach(sl => {
+          const box = document.createElement('div');
+          box.className = 'doc-preview-box';
+          box.style.marginBottom = '8px';
+          box.innerHTML = `<div style="font-weight:700; margin-bottom:6px;">Slayt ${sl.num}</div>`;
+          if (sl.text) {
+            const p = document.createElement('div'); p.textContent = sl.text; box.appendChild(p);
+          }
+          sl.imgs.forEach(src => {
+            const img = document.createElement('img');
+            img.src = src; img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '6px';
+            box.appendChild(img);
+          });
+          list.appendChild(box);
+        });
+        area.appendChild(list);
+
+        const acts = $('#convActionsGrid'); acts.innerHTML = '';
+        const allImgs = slides.flatMap(sl => sl.imgs);
+        if (allImgs.length) {
+          const b1 = document.createElement('button'); b1.className = 'btn btn-primary'; b1.type = 'button'; b1.textContent = '📷 Slaytları Tara\'ya Al';
+          b1.addEventListener('click', async () => {
+            for (const src of allImgs) await addImageDataUrl(src);
+            switchTab('tab-scan');
+          });
+          const b2 = document.createElement('button'); b2.className = 'btn btn-accent'; b2.type = 'button'; b2.textContent = '📕 PDF (.pdf)';
+          b2.addEventListener('click', async () => {
+            const tmp = [];
+            for (const src of allImgs) tmp.push({ origImg: await loadImageFromDataUrl(src), rotation: 0, filter: 'original' });
+            await saveAndShareFile(convState.baseName + '.pdf', buildPdfBytes(tmp), 'application/pdf');
+          });
+          acts.append(b1, b2);
+        } else {
+          const rows = slides.map(sl => [`Slayt ${sl.num}`, sl.text || '-']);
+          const b1 = document.createElement('button'); b1.className = 'btn btn-primary'; b1.type = 'button'; b1.textContent = '📕 PDF (.pdf)';
+          b1.addEventListener('click', () => saveAndShareFile(convState.baseName + '.pdf', tableToPdfBytes(convState.baseName, rows), 'application/pdf'));
+          acts.append(b1);
+        }
+      }
+
+      // Unified file buffer processor (supports both file picker & Android "Open With")
+      async function openBytesInConverter(fileName, u8) {
+        const ext = (fileName.split('.').pop() || '').toLowerCase();
+        const base = sanitizeName(fileName.replace(/\.[^.]+$/, ''));
+        convState = { baseName: base, type: ext, sheets: [], activeSheet: 0, text: '', jpegs: [] };
+        $('#convFileName').textContent = fileName;
+        $('#convFileType').textContent = ext.toUpperCase();
+        $('#xlsxSheetTabs').classList.add('hidden');
+        $('#xlsxSheetTabs').innerHTML = '';
+        $('#convPreviewArea').innerHTML = '';
+        $('#convActionsGrid').innerHTML = '';
+
+        if (['jpg', 'jpeg', 'png'].includes(ext)) {
+          const mime = ext === 'png' ? 'image/png' : 'image/jpeg';
+          await addImageDataUrl(`data:${mime};base64,${uint8ToBase64(u8)}`);
+          switchTab('tab-scan');
+          return;
+        }
+        if (ext === 'xlsx') {
+          convState.sheets = await parseXlsx(u8);
+          renderXlsxViewer();
+        } else if (ext === 'csv') {
+          convState.sheets = parseCsv(new TextDecoder('utf-8').decode(u8));
+          renderXlsxViewer();
+        } else if (ext === 'docx') {
+          const parsed = await parseDocx(u8);
+          convState.text = parsed.text;
+          convState.jpegs = parsed.mediaImages;
+          renderDocxViewer(parsed);
+        } else if (ext === 'pptx') {
+          const slides = await parsePptx(u8);
+          renderPptxViewer(slides);
+        } else if (ext === 'txt') {
+          convState.text = new TextDecoder('utf-8').decode(u8);
+          renderTextViewer(convState.text);
+        } else if (ext === 'pdf') {
+          const pdfData = extractPdfJpegsAndText(u8);
+          convState.text = pdfData.text;
+          convState.jpegs = pdfData.jpegs.map(b => `data:image/jpeg;base64,${uint8ToBase64(b)}`);
+          renderPdfViewer(pdfData);
+        }
+        $('#convertViewerCard').classList.remove('hidden');
+        switchTab('tab-convert');
+      }
+
+      // Listen for Android "Birlikte Aç" (Open With)
+      if (isCapacitor() && getPlugin('App') && getPlugin('Filesystem')) {
+        getPlugin('App').addListener('appUrlOpen', async (ev) => {
+          try {
+            if (!ev?.url) return;
+            const res = await getPlugin('Filesystem').readFile({ path: ev.url });
+            if (res?.data) {
+              const bin = atob(res.data);
+              const u8 = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+              const guessedName = decodeURIComponent(ev.url.split('/').pop() || 'Acilan_Belge');
+              await openBytesInConverter(guessedName, u8);
+            }
+          } catch (err) {
+            showToast('Dış dosya açılamadı');
+          }
+        });
+      }
+
+      // ============================================================
+      // AŞAMA 3: GEMİNİ AI (OCR, FİŞ->EXCEL, ÇEVİRİ, VİDEO/SES->METİN)
+      // ============================================================
+      $('#geminiApiKey').value = localStorage.getItem('btp_gemini_key') || '';
+      $('#geminiModel').value = localStorage.getItem('btp_gemini_model') || 'gemini-2.5-flash';
+
+      $('#btnSaveAiKey').addEventListener('click', () => {
+        localStorage.setItem('btp_gemini_key', $('#geminiApiKey').value.trim());
+        localStorage.setItem('btp_gemini_model', $('#geminiModel').value);
+        showToast('Gemini AI ayarları kaydedildi');
+      });
+
+      async function callGeminiMultimodal(promptText, base64Data, mimeType) {
+        const apiKey = ($('#geminiApiKey').value || localStorage.getItem('btp_gemini_key') || '').trim();
+        if (!apiKey) {
+          showToast('Lütfen önce Gemini API Anahtarını girip kaydedin');
+          throw new Error('API anahtarı eksik');
+        }
+        const model = $('#geminiModel').value || 'gemini-2.5-flash';
+        $('#aiStatusBadge').textContent = 'İşleniyor...';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          contents: [{
+            parts: [
+              { text: promptText },
+              { inline_data: { mime_type: mimeType, data: base64Data } }
+            ]
+          }]
+        };
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const json = await resp.json();
+        if (!resp.ok) {
+          $('#aiStatusBadge').textContent = 'Hata';
+          throw new Error(json?.error?.message || 'API hatası');
+        }
+        const out = (json?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+        $('#aiStatusBadge').textContent = 'Tamamlandı';
+        return out;
+      }
+
+      async function runImageAi(promptText) {
+        const cur = getSelectedPage();
+        if (!cur) return showToast('Önce Tara sekmesinden bir sayfa ekleyin');
+        try {
+          const jpg = renderPageJpeg(cur, 1800, 0.9);
+          const out = await callGeminiMultimodal(promptText, uint8ToBase64(jpg.bytes), 'image/jpeg');
+          $('#aiResultText').value = out;
+          showToast('AI analizi tamamlandı');
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+
+      $('#btnAiOcr').addEventListener('click', () =>
+        runImageAi('Bu belgedeki tüm metinleri ve tabloları eksiksiz, düzenli Türkçe olarak çıkar. Tablo varsa sütunları | ile ayır.')
+      );
+      $('#btnAiReceipt').addEventListener('click', () =>
+        runImageAi('Bu fiş veya faturadan Tarih, İşletme Adı, Ürün/Hizmet Özeti, KDV ve Toplam Tutar bilgilerini çıkar. Çıktıyı ilk satırı başlık olacak şekilde noktalı virgül (;) ile ayrılmış CSV tablosu olarak ver.')
+      );
+      $('#btnAiTranslate').addEventListener('click', () =>
+        runImageAi('Bu belgenin kısa özetini, önemli tarih/tutarları ve eğer yabancı dildeyse tam Türkçe çevirisini düzenli başlıklarla yaz.')
+      );
+
+      $('#btnAiMedia').addEventListener('click', () => $('#inputAiMedia').click());
+      $('#inputAiMedia').addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        if (f.size > 19 * 1024 * 1024) {
+          return showToast('Lütfen 19 MB altı ses/video dosyası seçin');
+        }
+        try {
+          const buf = await f.arrayBuffer();
+          const b64 = uint8ToBase64(new Uint8Array(buf));
+          const mime = f.type || (f.name.endsWith('.mp3') ? 'audio/mp3' : 'video/mp4');
+          const out = await callGeminiMultimodal(
+            'Bu ses/video kaydındaki konuşmaları eksiksiz yazıya dök (transkripsiyon) ve en başa kısa bir özet ile ana başlıkları ekle.',
+            b64,
+            mime
+          );
+          $('#aiResultText').value = out;
+          showToast('Video/Ses metne dönüştürüldü');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      function aiTextToRows() {
+        const txt = $('#aiResultText').value.trim();
+        if (!txt) return [];
+        const lines = txt.split(/\r?\n/).filter(l => l.trim());
+        const hasSemi = lines.some(l => l.includes(';'));
+        const hasPipe = lines.some(l => l.includes('|'));
+        if (hasSemi) return lines.map(l => l.split(';').map(x => x.trim()));
+        if (hasPipe) return lines.map(l => l.split('|').map(x => x.trim()).filter(Boolean));
+        return lines.map(l => [l]);
+      }
+
+      $('#btnAiToDocx').addEventListener('click', async () => {
+        const rows = aiTextToRows();
+        if (!rows.length) return showToast('Önce metin üretin');
+        const title = sanitizeName($('#docTitle').value) + '_AI';
+        await saveAndShareFile(title + '.docx', tableToDocxBytes(title, rows), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      });
+      $('#btnAiToPdf').addEventListener('click', async () => {
+        const rows = aiTextToRows();
+        if (!rows.length) return showToast('Önce metin üretin');
+        const title = sanitizeName($('#docTitle').value) + '_AI';
+        await saveAndShareFile(title + '.pdf', tableToPdfBytes(title, rows), 'application/pdf');
+      });
+      $('#btnAiToXlsx').addEventListener('click', async () => {
+        const rows = aiTextToRows();
+        if (!rows.length) return showToast('Önce metin üretin');
+        const title = sanitizeName($('#docTitle').value) + '_AI';
+        await saveAndShareFile(title + '.xlsx', rowsToXlsxBytes(title, rows), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      });
+      $('#btnAiCopy').addEventListener('click', async () => {
+        const txt = $('#aiResultText').value;
+        if (!txt) return;
+        await navigator.clipboard?.writeText(txt);
+        showToast('Metin panoya kopyalandı');
+      });
 
       // --- History Tab ---
       function renderHistory() {
