@@ -29,22 +29,53 @@ jobs:
       - name: Initialize npm & Install Capacitor 6 plugins
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/camera@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/assets
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/camera@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/assets
 
       - name: Configure Capacitor & Add Android platform
         run: |
           npx cap init "Belge Tarayici Pro" "com.belgepro.tarayici" --web-dir www
           npx cap add android
 
-      - name: Generate Android App Icons (if assets/icon.png exists)
+      - name: Apply Custom Android App Icon (from assets/)
         run: |
-          if [ -f "assets/icon.png" ]; then
-            cp assets/icon.png assets/icon-only.png
-            cp assets/icon.png assets/icon-foreground.png
-            npx capacitor-assets generate --android
-          fi
+          python3 -m pip install --quiet pillow
+          python3 - << 'EOF'
+          import glob, os, shutil
+          from PIL import Image
 
-      - name: Patch AndroidManifest.xml with Camera & Media Permissions
+          candidates = sorted(
+              glob.glob("assets/*.png") + glob.glob("assets/*.jpg") + glob.glob("assets/*.jpeg")
+          )
+          if not candidates:
+              print("No icon found in assets/, keeping default.")
+              raise SystemExit(0)
+
+          src_icon = candidates[0]
+          print("Using icon:", src_icon)
+          img = Image.open(src_icon).convert("RGBA")
+
+          res_dir = "android/app/src/main/res"
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.isdir(anydpi):
+              shutil.rmtree(anydpi)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = img.resize((px, px), Image.Resampling.LANCZOS)
+              for fname in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  resized.save(os.path.join(out_dir, fname), "PNG")
+          print("Applied custom Android launcher icons successfully.")
+          EOF
+
+      - name: Patch AndroidManifest.xml with Permissions & Open-With Intent Filters
         run: |
           python3 - << 'EOF'
           manifest_path = "android/app/src/main/AndroidManifest.xml"
@@ -53,6 +84,7 @@ jobs:
 
           permissions = [
               '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.INTERNET" />',
               '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
               '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
               '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
@@ -63,8 +95,25 @@ jobs:
           if insert_block:
               content = content.replace("<application", f"    {insert_block}\n\n    <application", 1)
 
+          view_intent = """            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="text/csv" />
+            </intent-filter>"""
+
+          if "android.intent.action.VIEW" not in content and "</activity>" in content:
+              content = content.replace("</activity>", f"{view_intent}\n        </activity>", 1)
+
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(content)
+          print("Patched AndroidManifest.xml successfully.")
           EOF
 
       - name: Sync Capacitor Android project
